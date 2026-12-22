@@ -114,3 +114,8 @@ export const items: Item[] = [
   { id: 'scrap-metal', name: 'Pans or metal cutlery', category: 'scrap-metal', prompts: ['old metal cutlery', 'an old saucepan', 'a metal frying pan'] },
   { id: 'spectacles', name: 'Glasses (spectacles)', category: 'spectacles', prompts: ['a pair of glasses', 'old reading spectacles'] },
 ]
+
+export function searchItems(query: string): Item[] {
+  const q = query.trim().toLowerCase()
+  return q ? items.filter((i) => [i.name, ...i.prompts].some((t) => t.toLowerCase().includes(q))) : []
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ProgressInfo } from '@huggingface/transformers'
-import { items, type Item } from './data/items'
+import { items, searchItems, type Item } from './data/items'
 import { leeds } from './data/councils/leeds'
 import { CONFIDENT, type Match } from './model'
 import { loadClassifier, type Classifier } from './classifier'
@@ -23,6 +23,7 @@ export default function App() {
   const [progress, setProgress] = useState(0)
   const [photo, setPhoto] = useState<string | null>(null)
   const [thinking, setThinking] = useState(false)
+  const [photoError, setPhotoError] = useState(false)
   const [matches, setMatches] = useState<Match[] | null>(null)
   const [chosen, setChosen] = useState<Item | null>(null)
   const [query, setQuery] = useState('')
@@ -53,20 +54,20 @@ export default function App() {
     setPhoto(URL.createObjectURL(file))
     setChosen(null)
     setMatches(null)
+    setPhotoError(false)
     setThinking(true)
     try {
       const ranked = await classify(file)
       setMatches(ranked.slice(0, 3))
       if (ranked[0].probability >= CONFIDENT) choose(itemById.get(ranked[0].id)!)
+    } catch {
+      setPhotoError(true)
     } finally {
       setThinking(false)
     }
   }
 
-  const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return q ? items.filter((i) => i.name.toLowerCase().includes(q) || i.prompts.some((p) => p.includes(q))).slice(0, 6) : []
-  }, [query])
+  const searchResults = useMemo(() => searchItems(query).slice(0, 6), [query])
 
   const rule = chosen && council.rules[chosen.category]
   const bin = rule && council.bins[rule.bin]
@@ -88,6 +89,7 @@ export default function App() {
 
       {photo && <img className="photo" src={photo} alt="Your item" />}
       {thinking && <p className="status">Looking…</p>}
+      {photoError && <p className="error">Couldn't read that photo. Try another one, or search below.</p>}
 
       {chosen && rule && bin && (
         <section className="result" style={{ borderColor: bin.colour }}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { items } from './data/items'
+import { items, searchItems } from './data/items'
 import { leeds } from './data/councils/leeds'
 import { rankItems } from './model'
 import embeddings from '../public/item-embeddings.json'
@@ -47,5 +47,18 @@ describe('rankItems', () => {
 
   it('ignores the image vector length', () => {
     expect(rankItems([0, 5, 0, 0], table)[0].probability).toBeCloseTo(rankItems([0, 1, 0, 0], table)[0].probability)
+  })
+})
+
+describe('searchItems', () => {
+  const ids = (q: string) => searchItems(q).map((i) => i.id)
+
+  it('ignores capitals in both the query and the phrases', () => {
+    expect(ids('aa batteries')).toContain('battery')
+    expect(ids('LED bulb')).toContain('light-bulb')
+  })
+
+  it('finds nothing for a blank query', () => {
+    expect(ids('  ')).toEqual([])
   })
 })
